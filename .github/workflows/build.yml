@@ -6,6 +6,15 @@ on:
       - '*'
   pull_request:
   workflow_dispatch:
+    inputs:
+      defconfig:
+        description: 'Defconfig to build'
+        required: true
+        default: 'rmx2195'
+        type: choice
+        options:
+          - rmx2195
+          - lineage
   release:
     types: [created]
 
@@ -39,12 +48,18 @@ jobs:
         env:
           HOSTCC: /tmp/hostcc
           TERM: xterm
-        run: bash build.sh gas
+          DEFCONFIG: ${{ github.event.inputs.defconfig || 'rmx2195' }}
+        run: |
+          if [ "$DEFCONFIG" = "lineage" ]; then
+            bash build.sh lineage
+          else
+            bash build.sh gas
+          fi
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-${{ github.sha }}
+          name: kernel-${{ github.sha }}-${{ github.event.inputs.defconfig || 'rmx2195' }}
           path: |
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/dtb.img

@@ -694,7 +694,7 @@ static int log_store(int facility, int level,
 
 	/* fill message */
 	msg = (struct printk_log *)(log_buf + log_next_idx);
-	#if !defined(OPLUS_FEATURE_POWERINFO_STANDBY_DEBUG) && !defined(CONFIG_OPLUS_POWERINFO_STANDBY_DEBUG)
+	#if !(defined(OPLUS_FEATURE_POWERINFO_STANDBY_DEBUG) && defined(CONFIG_OPLUS_POWERINFO_STANDBY_DEBUG))
 	/* modify for power debug */
 	memcpy(log_text(msg), text, text_len);
 	#else
