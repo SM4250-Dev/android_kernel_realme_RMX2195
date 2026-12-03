@@ -84,6 +84,15 @@ sleep 2
 # Build start
 echo -e "$blue    \nStarting kernel compilation...\n $nocol"
 make -j$(nproc --all) O=out ARCH=arm64 HOSTCC="${HOSTCC:-cc}" CC="ccache clang" CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu-
+make -j$(nproc --all) O=out ARCH=arm64 HOSTCC="${HOSTCC:-cc}" CC="ccache clang" CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu- dtbs
+# Pack device-tree blobs for AnyKernel/Flashing
+touch out/arch/arm64/boot/dtb.img out/arch/arm64/boot/dtbo.img
+find out/arch/arm64/boot/dts -type f -name '*.dtb' -print0 | sort -z | xargs -0 cat > out/arch/arm64/boot/dtb.img
+if find out/arch/arm64/boot/dts -type f -name '*.dtbo' | grep -q .; then
+	find out/arch/arm64/boot/dts -type f -name '*.dtbo' -print0 | sort -z | xargs -0 cat > out/arch/arm64/boot/dtbo.img
+else
+	: > out/arch/arm64/boot/dtbo.img
+fi
 IMAGE=$(pwd)/out/arch/arm64/boot/Image.gz
 if ! [ -a "$IMAGE" ]; then
         echo -e "Error"
@@ -91,8 +100,8 @@ if ! [ -a "$IMAGE" ]; then
 else
 git clone --depth=1 -b RMX2195 https://github.com/insetion/Anykernel3.git AnyKernel 
 cp out/arch/arm64/boot/Image.gz AnyKernel
-cp out/arch/arm64/boot/dtbo.img AnyKernel
 cp out/arch/arm64/boot/dtb.img AnyKernel
+if [ -s out/arch/arm64/boot/dtbo.img ]; then cp out/arch/arm64/boot/dtbo.img AnyKernel; fi
 echo -e "Copying to Anykernel"
 sleep 10
 
