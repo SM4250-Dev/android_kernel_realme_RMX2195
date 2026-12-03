@@ -15,7 +15,7 @@ struct ramdump_segment {
 	unsigned long size;
 };
 
-#ifdef OPLUS_FEATURE_MODEM_MINIDUMP
+#if defined(OPLUS_FEATURE_MODEM_MINIDUMP) && defined(CONFIG_OPLUS_FEATURE_RECORD_MDMRST)
 //Add for customized subsystem ramdump to skip generate dump cause by SAU
 extern bool SKIP_GENERATE_RAMDUMP;
 #endif

@@ -516,7 +516,7 @@ int pil_do_ramdump(struct pil_desc *desc,
 #endif /*OPLUS_FEATURE_SSR*/
 
 	if (desc->minidump_ss) {
-#ifdef OPLUS_FEATURE_MODEM_MINIDUMP
+#if defined(OPLUS_FEATURE_MODEM_MINIDUMP) && defined(CONFIG_OPLUS_FEATURE_RECORD_MDMRST)
 	//Add for customized subsystem ramdump to skip generate dump cause by SAU
 	if (SKIP_GENERATE_RAMDUMP) {
 		pil_err(desc, "%s: Skip ramdump cuase by ap normal trigger.\n %s",
