@@ -111,7 +111,7 @@ if [[ $1 == "gas" || $1 == "build" || $1 == "lineage" || $1 == "-l" ]]; then
 compile
 echo -e "Compressing to Anykernel.zip"
 cd AnyKernel
-zip -r9 RMX2195-AnyKernel3.zip * -x .git README.md *placeholder
+zip -r9 "${KERNELNAME}.zip" * -x .git README.md *placeholder "${KERNELNAME}.zip"
 echo -e "$blue    \nKernel Builded check Anykernel Folder...\n $nocol"
 fi
 case "$1" in
