@@ -755,8 +755,6 @@ void __bfq_weights_tree_remove(struct bfq_data *bfqd,
 			       struct bfq_queue *bfqq,
 			       struct rb_root *root)
 {
-	struct bfq_entity *entity = &bfqq->entity;
-
 	if (!bfqq->weight_counter)
 		return;
 

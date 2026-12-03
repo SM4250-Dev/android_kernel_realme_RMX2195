@@ -10,6 +10,8 @@
 #include <linux/list.h>
 #include <linux/once.h>
 
+struct notifier_block;
+
 #include <uapi/linux/random.h>
 
 struct random_ready_callback {

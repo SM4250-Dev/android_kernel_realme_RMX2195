@@ -202,7 +202,7 @@ static const char *const asn1_universal_tags[32] = {
 };
 
 static const char *filename;
-static const char *grammar_name;
+static char *grammar_name;
 static const char *outputname;
 static const char *headername;
 
@@ -443,7 +443,7 @@ static void tokenise(char *buffer, char *end)
 				/* Otherwise we need to search the directive
 				 * table
 				 */
-				dir = bsearch(&tokens[tix], directives,
+				dir = (const char **)bsearch(&tokens[tix], directives,
 					      sizeof(directives) / sizeof(directives[1]),
 					      sizeof(directives[1]),
 					      directive_compare);
