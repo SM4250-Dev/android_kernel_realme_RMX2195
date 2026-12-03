@@ -19,6 +19,13 @@ export PATH="$GAS/bin:$PATH"
 export PATH="$GAS/:$PATH"
 DEFCONFIG="RMX2195_defconfig"
 KERNELNAME="StarX"
+
+# LineageOS/AOSP build: stock hardware support with the Oplus
+# userspace-only features removed (see the defconfig header).
+if [[ $1 == "lineage" || $1 == "-l" ]]; then
+        DEFCONFIG="RMX2195_lineage_defconfig"
+        KERNELNAME="StarX-LineageOS"
+fi
 clear
 echo -e " "
 echo -e "${txtbld}Config:${txtrst} $DEFCONFIG"
@@ -91,7 +98,7 @@ sleep 10
 
 fi
 }
-if [[ $1 == "gas" || $1 == "build" ]]; then
+if [[ $1 == "gas" || $1 == "build" || $1 == "lineage" || $1 == "-l" ]]; then
 compile
 echo -e "Compressing to Anykernel.zip"
 cd AnyKernel
@@ -105,6 +112,7 @@ case "$1" in
     echo " Untuk Update repository gunakan update"
     echo " Untuk Update Clang gunakan clang"
     echo " Untuk Mulai Compile gunakan gas or build"
+    echo " Untuk Compile versi LineageOS gunakan lineage"
     echo " Untuk Hapus cache build gunakan clean"
     echo " credit @mnrdnn/@udyneos"
     ;;
