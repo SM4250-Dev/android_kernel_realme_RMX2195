@@ -94,7 +94,6 @@
 #include <linux/mem_encrypt.h>
 
 #include <asm/io.h>
-#include <asm/bugs.h>
 #include <asm/setup.h>
 #include <asm/sections.h>
 #include <asm/cacheflush.h>
@@ -775,7 +774,6 @@ asmlinkage __visible void __init start_kernel(void)
 	if(phx_set_boot_stage)
 		phx_set_boot_stage(KERNEL_DELAYACCT_INIT_DONE);
 #endif //OPLUS_FEATURE_PHOENIX
-	check_bugs();
 
 	acpi_subsystem_init();
 	arch_post_acpi_subsys_init();
