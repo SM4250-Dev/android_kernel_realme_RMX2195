@@ -796,7 +796,7 @@ static void oplus_chg_print_debug_info(struct oplus_chg_chip *chip)
 #endif
 
 #if 0
-static int oplus_chg_get_vooc_max_input_power()
+static int oplus_chg_get_vooc_max_input_power(void)
 {
 	int i;
 	int max_input_power = 0;
