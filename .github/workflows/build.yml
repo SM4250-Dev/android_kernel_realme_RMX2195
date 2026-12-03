@@ -27,7 +27,18 @@ jobs:
           git clone https://github.com/techyminati/android_prebuilts_clang_host_linux-x86_clang-6443078 -b 11.0.1 ../clang --depth=1
           git clone https://android.googlesource.com/platform/prebuilts/gas/linux-x86 -b master ../gas --depth=1
 
+      - name: Prepare host compiler
+        run: |
+          cat > /tmp/hostcc <<'EOF'
+          #!/bin/sh
+          exec /usr/bin/gcc -B/usr/bin/ "$@"
+          EOF
+          chmod +x /tmp/hostcc
+
       - name: Build kernel
+        env:
+          HOSTCC: /tmp/hostcc
+          TERM: xterm
         run: bash build.sh gas
 
       - name: Upload build artifacts

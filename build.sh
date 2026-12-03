@@ -77,13 +77,13 @@ compile() {
 # sed -i 's/^CONFIG_LOCALVERSION=".*"/CONFIG_LOCALVERSION="StarX"/' arch/arm64/configs/$DEFCONFIG   #Change Kernel Name Here
 echo -e "$blue    \nMake DefConfig\n $nocol"
 mkdir -p out
-make O=out ARCH=arm64 $DEFCONFIG
+make O=out ARCH=arm64 HOSTCC="${HOSTCC:-cc}" $DEFCONFIG
 grep CONFIG_LOCALVERSION out/.config
 
 sleep 2
 # Build start
 echo -e "$blue    \nStarting kernel compilation...\n $nocol"
-make -j$(nproc --all) O=out ARCH=arm64 CC="ccache clang" CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu-
+make -j$(nproc --all) O=out ARCH=arm64 HOSTCC="${HOSTCC:-cc}" CC="ccache clang" CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu-
 IMAGE=$(pwd)/out/arch/arm64/boot/Image.gz
 if ! [ -a "$IMAGE" ]; then
         echo -e "Error"
