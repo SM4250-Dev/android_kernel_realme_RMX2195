@@ -48,7 +48,11 @@ unsigned int compat_elf_hwcap __read_mostly = COMPAT_ELF_HWCAP_DEFAULT;
 unsigned int compat_elf_hwcap2 __read_mostly;
 #endif
 
+#include <linux/percpu.h>
+#include <asm/vectors.h>
+
 DECLARE_BITMAP(cpu_hwcaps, ARM64_NCAPS);
+DEFINE_PER_CPU_READ_MOSTLY(const char *, this_cpu_vector) = vectors;
 EXPORT_SYMBOL(cpu_hwcaps);
 
 /*

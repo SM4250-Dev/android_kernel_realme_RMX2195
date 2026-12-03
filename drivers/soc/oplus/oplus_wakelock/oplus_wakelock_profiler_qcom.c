@@ -622,3 +622,8 @@ static int __init wakelock_profile_init(void) {
 }
 
 postcore_initcall(wakelock_profile_init);
+
+int get_cached_platform_id(void)
+{
+	return 0;
+}

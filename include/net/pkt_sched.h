@@ -11,6 +11,7 @@
 #include <uapi/linux/pkt_sched.h>
 
 #define DEFAULT_TX_QUEUE_LEN	1000
+#define STAB_SIZE_LOG_MAX	30
 
 struct qdisc_walker {
 	int	stop;
@@ -154,5 +155,9 @@ struct tc_etf_qopt_offload {
 	u8 enable;
 	s32 queue;
 };
+
+struct Qdisc *qdisc_lookup_rcu(struct net_device *dev, u32 handle);
+
+extern const struct nla_policy rtm_tca_policy[TCA_MAX + 1];
 
 #endif

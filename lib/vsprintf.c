@@ -1708,8 +1708,13 @@ static int fill_random_ptr_key(struct notifier_block *nb,
 	return 0;
 }
 
-static struct notifier_block random_ready = {
-	.notifier_call = fill_random_ptr_key
+static void fill_random_ptr_key_cb(struct random_ready_callback *rdy)
+{
+	fill_random_ptr_key(NULL, 0, NULL);
+}
+
+static struct random_ready_callback random_ready = {
+	.func = fill_random_ptr_key_cb,
 };
 
 static int __init initialize_ptr_random(void)
@@ -1723,7 +1728,7 @@ static int __init initialize_ptr_random(void)
 		return 0;
 	}
 
-	ret = register_random_ready_notifier(&random_ready);
+	ret = add_random_ready_callback(&random_ready);
 	if (!ret) {
 		return 0;
 	} else if (ret == -EALREADY) {

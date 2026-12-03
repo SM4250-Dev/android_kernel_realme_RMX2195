@@ -321,6 +321,8 @@ struct dm_target {
 	 * device(s) can be exposed via the device-mapper device.
 	 */
 	bool may_passthrough_inline_crypto:1;
+
+	bool limit_swap_bios:1;
 };
 
 /* Each target can link one of these into the table */

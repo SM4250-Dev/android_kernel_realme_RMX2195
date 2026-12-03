@@ -112,9 +112,9 @@ fscrypt_get_dummy_context(struct super_block *sb)
  * flag because fscrypt doesn't allow encrypted aliases to be the source or
  * target of a rename().
  */
-static inline void fscrypt_handle_d_move(struct dentry *dentry)
+static inline bool fscrypt_is_nokey_name(const struct dentry *dentry)
 {
-	dentry->d_flags &= ~DCACHE_ENCRYPTED_NAME;
+	return dentry->d_flags & DCACHE_ENCRYPTED_NAME;
 }
 
 /* crypto.c */
@@ -231,6 +231,7 @@ int __fscrypt_encrypt_symlink(struct inode *inode, const char *target,
 const char *fscrypt_get_symlink(struct inode *inode, const void *caddr,
 				unsigned int max_size,
 				struct delayed_call *done);
+int fscrypt_symlink_getattr(const struct path *path, struct kstat *stat);
 #else  /* !CONFIG_FS_ENCRYPTION */
 
 static inline bool fscrypt_has_encryption_key(const struct inode *inode)
@@ -247,10 +248,6 @@ static inline const union fscrypt_context *
 fscrypt_get_dummy_context(struct super_block *sb)
 {
 	return NULL;
-}
-
-static inline void fscrypt_handle_d_move(struct dentry *dentry)
-{
 }
 
 /* crypto.c */
@@ -542,6 +539,12 @@ static inline const char *fscrypt_get_symlink(struct inode *inode,
 					      struct delayed_call *done)
 {
 	return ERR_PTR(-EOPNOTSUPP);
+}
+
+static inline int fscrypt_symlink_getattr(const struct path *path,
+					  struct kstat *stat)
+{
+	return -EOPNOTSUPP;
 }
 #endif	/* !CONFIG_FS_ENCRYPTION */
 

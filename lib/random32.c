@@ -558,15 +558,20 @@ static int prandom_timer_start(struct notifier_block *nb,
  * Start periodic full reseeding as soon as strong
  * random numbers are available.
  */
+static void prandom_timer_start_cb(struct random_ready_callback *rdy)
+{
+	prandom_timer_start(NULL, 0, NULL);
+}
+
 static int __init prandom_init_late(void)
 {
-	static struct notifier_block random_ready = {
-		.notifier_call = prandom_timer_start
+	static struct random_ready_callback random_ready = {
+		.func = prandom_timer_start_cb,
 	};
-	int ret = register_random_ready_notifier(&random_ready);
+	int ret = add_random_ready_callback(&random_ready);
 
 	if (ret == -EALREADY) {
-		prandom_timer_start(&random_ready, 0, NULL);
+		prandom_timer_start(NULL, 0, NULL);
 		ret = 0;
 	}
 	return ret;
