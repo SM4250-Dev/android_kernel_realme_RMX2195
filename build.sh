@@ -25,15 +25,22 @@ DEBUG_BUILD="${DEBUG_BUILD:-0}"
 # Clang 12. Keep them visible but non-fatal; set WARN_SUPPRESS=0 to make them
 # fatal again.
 WARN_SUPPRESS="${WARN_SUPPRESS:-1}"
-LEGACY_WARNINGS="-Wno-error=strict-prototypes -Wno-error=implicit-int \
--Wno-error=implicit-function-declaration -Wno-error=incompatible-pointer-types \
--Wno-error=return-type -Wno-error=int-conversion -Wno-error=enum-conversion \
--Wno-error=deprecated-declarations -Wno-error=address-of-packed-member \
--Wno-error=unused-but-set-variable -Wno-error=unused-variable -Wno-error=format"
+# Only keep warnings the compiler actually knows: clang rejects (and with
+# -Werror aborts on) options such as -Werror=unused-but-set-variable, which
+# only GCC implements. Each flag is probed before it is added.
+LEGACY_WARNINGS="strict-prototypes implicit-int implicit-function-declaration
+incompatible-pointer-types return-type int-conversion enum-conversion
+deprecated-declarations address-of-packed-member unused-variable format
+unused-but-set-variable"
 if [ "$WARN_SUPPRESS" = "0" ]; then
         KCFLAGS_EXTRA=""
 else
-        KCFLAGS_EXTRA="$LEGACY_WARNINGS"
+        KCFLAGS_EXTRA=""
+        for warn in $LEGACY_WARNINGS; do
+                if clang -Werror=unknown-warning-option -Wno-error="$warn" -x c -c /dev/null -o /dev/null >/dev/null 2>&1; then
+                        KCFLAGS_EXTRA="$KCFLAGS_EXTRA -Wno-error=$warn"
+                fi
+        done
 fi
 export KCFLAGS="${KCFLAGS:-} $KCFLAGS_EXTRA"
 export HOSTCC="${HOSTCC:-cc}"
@@ -80,8 +87,15 @@ compile() {
 # rm -rf out && mkdir -p out
 echo -e "$blue    \nMake DefConfig\n $nocol"
 mkdir -p out
-make O=out ARCH=arm64 HOSTCC="$HOSTCC" KCFLAGS="$KCFLAGS" $DEFCONFIG
-grep CONFIG_LOCALVERSION out/.config
+make O=out ARCH=arm64 HOSTCC="$HOSTCC" KCFLAGS="$KCFLAGS" $DEFCONFIG || exit 1
+# Resolve symbols that only become visible once the compiler is probed (JUMP_LABEL,
+# SHADOW_CALL_STACK, the branch profiling choice, ...). Without this, syncconfig
+# restarts during the build, asks the questions on a non-interactive stdin and
+# prints "Error in reading or end of file".
+make O=out ARCH=arm64 HOSTCC="$HOSTCC" KCFLAGS="$KCFLAGS" CC=clang \
+        CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+        CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig || exit 1
+grep -E "CONFIG_LOCALVERSION|CONFIG_BRANCH_PROFILE|CONFIG_PROFILE_ALL_BRANCHES" out/.config
 
 # Debug/logging options are layered on top of either the Realme UI or the
 # LineageOS defconfig so a single toggle enables kernel logging.
@@ -93,14 +107,24 @@ echo -e "$blue    \nEnabling kernel debug logging...\n $nocol"
         -e PRINTK_TIME -e KALLSYMS -e KALLSYMS_ALL -e PSTORE \
         -e PSTORE_CONSOLE -e PSTORE_PMSG -e PSTORE_RAM \
         -e DETECT_HUNG_TASK -e DEBUG_MUTEXES -e DEBUG_SPINLOCK
-make O=out ARCH=arm64 HOSTCC="$HOSTCC" olddefconfig
+make O=out ARCH=arm64 HOSTCC="$HOSTCC" KCFLAGS="$KCFLAGS" CC=clang \
+        CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+        CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig || exit 1
 fi
 
 sleep 2
 # Build start
 echo -e "$blue    \nStarting kernel compilation...\n $nocol"
 make -j$(nproc --all) O=out ARCH=arm64 HOSTCC="$HOSTCC" KCFLAGS="$KCFLAGS" CC="ccache clang" CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu-
+if [ $? -ne 0 ]; then
+        echo -e "${red}Kernel build failed${nocol}"
+        exit 1
+fi
 make -j$(nproc --all) O=out ARCH=arm64 HOSTCC="$HOSTCC" KCFLAGS="$KCFLAGS" CC="ccache clang" CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- CLANG_TRIPLE=aarch64-linux-gnu- dtbs
+if [ $? -ne 0 ]; then
+        echo -e "${red}DTB build failed${nocol}"
+        exit 1
+fi
 # Pack device-tree blobs for AnyKernel/Flashing
 touch out/arch/arm64/boot/dtb.img out/arch/arm64/boot/dtbo.img
 find out/arch/arm64/boot/dts -type f -name '*.dtb' -print0 | sort -z | xargs -0 cat > out/arch/arm64/boot/dtb.img
