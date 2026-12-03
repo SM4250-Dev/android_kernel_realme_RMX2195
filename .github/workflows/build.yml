@@ -13,13 +13,14 @@ on:
   workflow_dispatch:
     inputs:
       defconfig:
-        description: 'Defconfig preset'
+        description: 'Defconfig preset (rmx2195, lineage or both)'
         required: true
         default: 'rmx2195'
         type: choice
         options:
           - rmx2195
           - lineage
+          - both
           - custom
       custom_defconfig:
         description: 'Custom defconfig name (without _defconfig), used when preset is "custom"'
@@ -40,32 +41,56 @@ on:
     types: [created]
 
 jobs:
-  build:
+  setup:
     runs-on: ubuntu-latest
-    timeout-minutes: 360
+    outputs:
+      configs: ${{ steps.cfg.outputs.configs }}
+      debug: ${{ steps.cfg.outputs.debug }}
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
       - name: Resolve build config
         id: cfg
+        env:
+          PRESET: ${{ github.event.inputs.defconfig }}
+          CUSTOM: ${{ github.event.inputs.custom_defconfig }}
+          DEBUG_INPUT: ${{ github.event.inputs.debug }}
         run: |
-          DEFCONFIG="${{ github.event.inputs.defconfig || 'rmx2195' }}"
-          if [ "$DEFCONFIG" = "custom" ]; then
-            DEFCONFIG="${{ github.event.inputs.custom_defconfig }}"
-          fi
-          if [ -z "$DEFCONFIG" ]; then
-            echo "::error::Pick a defconfig preset or fill in custom_defconfig"
-            exit 1
-          fi
-          if [ "${{ github.event.inputs.debug }}" = "true" ]; then
+          PRESET="${PRESET:-rmx2195}"
+          case "$PRESET" in
+            both)
+              CONFIGS='["rmx2195","lineage"]'
+              ;;
+            custom)
+              NAME="${CUSTOM%_defconfig}"
+              if [ -z "$NAME" ]; then
+                echo "::error::Pick a defconfig preset or fill in custom_defconfig"
+                exit 1
+              fi
+              CONFIGS="[\"$NAME\"]"
+              ;;
+            *)
+              CONFIGS="[\"$PRESET\"]"
+              ;;
+          esac
+          if [ "$DEBUG_INPUT" = "true" ]; then
             DEBUG_BUILD=1
           else
             DEBUG_BUILD=0
           fi
-          echo "defconfig=$DEFCONFIG" >> "$GITHUB_OUTPUT"
+          echo "configs=$CONFIGS" >> "$GITHUB_OUTPUT"
           echo "debug=$DEBUG_BUILD" >> "$GITHUB_OUTPUT"
-          echo "Building defconfig '$DEFCONFIG' (debug=$DEBUG_BUILD)"
+          echo "Building defconfig(s) $CONFIGS (debug=$DEBUG_BUILD)"
+
+  build:
+    needs: setup
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        defconfig: ${{ fromJSON(needs.setup.outputs.configs) }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
 
       - name: Install dependencies
         run: |
@@ -76,9 +101,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.ccache
-          key: ccache-${{ runner.os }}-${{ steps.cfg.outputs.defconfig }}-${{ github.sha }}
+          key: ccache-${{ runner.os }}-${{ matrix.defconfig }}-${{ github.sha }}
           restore-keys: |
-            ccache-${{ runner.os }}-${{ steps.cfg.outputs.defconfig }}-
+            ccache-${{ runner.os }}-${{ matrix.defconfig }}-
             ccache-${{ runner.os }}-
 
       - name: Configure ccache
@@ -105,8 +130,8 @@ jobs:
         env:
           HOSTCC: /tmp/hostcc
           TERM: xterm
-          DEFCONFIG: ${{ steps.cfg.outputs.defconfig }}
-          DEBUG_BUILD: ${{ steps.cfg.outputs.debug }}
+          DEFCONFIG: ${{ matrix.defconfig }}
+          DEBUG_BUILD: ${{ needs.setup.outputs.debug }}
           WARN_SUPPRESS: '1'
         run: |
           bash build.sh "$DEFCONFIG"
