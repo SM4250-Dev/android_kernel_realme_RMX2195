@@ -59,7 +59,7 @@ fi
 
 clang() {
 echo -e " "
-        git clone https://github.com/techyminati/android_prebuilts_clang_host_linux-x86_clang-6443078 -b 11.0.1 ../clang --depth=1 
+        git clone https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b -b lineage-20.0 ../clang --depth=1 
         git clone https://android.googlesource.com/platform/prebuilts/gas/linux-x86 -b master ../gas --depth=1 
 echo -e "Clone clang Compiler"
 sleep 2
