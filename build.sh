@@ -1,6 +1,3 @@
-
-SECONDS=0 # builtin bash timer
-
 #Set Color
 blue='\033[0;34m'
 grn='\033[0;32m'
@@ -9,7 +6,7 @@ red='\033[0;31m'
 nocol='\033[0m'
 txtbld=$(tput bold)
 txtrst=$(tput sgr0)  
-export KBUILD_BUILD_USER=UdyneOS
+export KBUILD_BUILD_USER=mnrdnn
 export KBUILD_BUILD_HOST=udyneosprjkt-ubuntu
 GAS="$(pwd)/../gas" 
 TC_DIR="$(pwd)/../clang" 
@@ -18,20 +15,20 @@ export PATH="$TC_DIR/:$PATH"
 export PATH="$GAS/bin:$PATH" 
 export PATH="$GAS/:$PATH"
 DEFCONFIG="RMX2195_defconfig"
-KERNELNAME="StarX"
+KERNELNAME="RMX2195-RUI"
 
 # LineageOS/AOSP build: stock hardware support with the Oplus
 # userspace-only features removed (see the defconfig header).
 if [[ $1 == "lineage" || $1 == "-l" ]]; then
         DEFCONFIG="RMX2195_lineage_defconfig"
-        KERNELNAME="StarX-LineageOS"
+        KERNELNAME="RMX2195-lineage"
 fi
 clear
 echo -e " "
 echo -e "${txtbld}Config:${txtrst} $DEFCONFIG"
 echo -e "${txtbld}ARCH:${txtrst} arm64"
 echo -e "${txtbld}Username:${txtrst} $KBUILD_BUILD_USER"
-echo -e "$(make kernelversion)-X"
+echo -e "$(make kernelversion)"
 
 
 clean() {
@@ -51,7 +48,7 @@ update() {
 echo -e " "
         sudo apt-get update 
         sudo apt-get install -y cpio ccache build-essential bc curl git zip ftp gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi libssl-dev lftp zstd wget libfl-dev python3 libarchive-tools device-tree-compiler zsh 
-echo -e "dependencies installed"
+echo -e "Dependencies installed"
 sleep 2
 }
 
@@ -74,7 +71,6 @@ fi
 compile() {
 
 # rm -rf out && mkdir -p out
-# sed -i 's/^CONFIG_LOCALVERSION=".*"/CONFIG_LOCALVERSION="StarX"/' arch/arm64/configs/$DEFCONFIG   #Change Kernel Name Here
 echo -e "$blue    \nMake DefConfig\n $nocol"
 mkdir -p out
 make O=out ARCH=arm64 HOSTCC="${HOSTCC:-cc}" $DEFCONFIG
@@ -98,7 +94,7 @@ if ! [ -a "$IMAGE" ]; then
         echo -e "Error"
         exit 1
 else
-git clone --depth=1 -b RMX2195 https://github.com/insetion/Anykernel3.git AnyKernel 
+git clone --depth=1 -b RMX2195 https://github.com/SM4250-Dev/Anykernel3.git AnyKernel 
 cp out/arch/arm64/boot/Image.gz AnyKernel
 cp out/arch/arm64/boot/dtb.img AnyKernel
 if [ -s out/arch/arm64/boot/dtbo.img ]; then cp out/arch/arm64/boot/dtbo.img AnyKernel; fi
@@ -114,20 +110,3 @@ cd AnyKernel
 zip -r9 "${KERNELNAME}.zip" * -x .git README.md *placeholder "${KERNELNAME}.zip"
 echo -e "$blue    \nKernel Builded check Anykernel Folder...\n $nocol"
 fi
-case "$1" in
-  help)
-    echo "Cara Pemakaian:"
-    echo ""
-    echo " Untuk Update repository gunakan update"
-    echo " Untuk Update Clang gunakan clang"
-    echo " Untuk Mulai Compile gunakan gas or build"
-    echo " Untuk Compile versi LineageOS gunakan lineage"
-    echo " Untuk Hapus cache build gunakan clean"
-    echo " credit @mnrdnn/@udyneos"
-    ;;
-  *)
-    echo " Command Not found"
-    echo " Use bash build.sh help"
-    echo " For help"
-    ;;
-esac
