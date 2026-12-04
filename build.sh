@@ -48,7 +48,10 @@ else
                 fi
         done
 fi
-export KCFLAGS="${KCFLAGS:-} $KCFLAGS_EXTRA"
+# Use clang's integrated assembler: the external GNU as from the GAS prebuilts cannot
+# parse the debug directives clang emits for the vdso (vgettimeofday.o), which
+# otherwise aborts the build with "junk at end of line".
+export KCFLAGS="${KCFLAGS:-} $KCFLAGS_EXTRA -integrated-as"
 export HOSTCC="${HOSTCC:-cc}"
 
 clean() {
