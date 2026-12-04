@@ -10,6 +10,12 @@ export KBUILD_BUILD_USER=mnrdnn
 export KBUILD_BUILD_HOST=udyneosprjkt-ubuntu
 GAS="$(pwd)/../gas"
 TC_DIR="$(pwd)/../clang"
+# AOSP prebuilts nest the selected clang under clang-rXXXXXXX/; resolve it.
+if [ ! -x "$TC_DIR/bin/clang" ]; then
+        for cand in "$TC_DIR"/clang-r*; do
+                [ -x "$cand/bin/clang" ] && TC_DIR="$cand" && break
+        done
+fi
 export PATH="$TC_DIR/bin:$PATH"
 export PATH="$TC_DIR/:$PATH"
 export PATH="$GAS/bin:$PATH"
@@ -73,7 +79,7 @@ fi
 
 clang() {
 echo -e " "
-        git clone https://github.com/LineageOS/android_prebuilts_clang_kernel_linux-x86_clang-r416183b -b lineage-20.0 ../clang --depth=1
+        git clone https://android.googlesource.com/platform/prebuilts/clang/host/linux-x86 -b android13-release ../clang --depth=1
         git clone https://android.googlesource.com/platform/prebuilts/gas/linux-x86 -b master ../gas --depth=1
 echo -e "Clone clang Compiler"
 sleep 2
