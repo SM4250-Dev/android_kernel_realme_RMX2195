@@ -201,15 +201,9 @@ int cam_flash_pmic_power_ops(struct cam_flash_ctrl *fctrl,
 	}
 
 	if (!regulator_enable) {
-#ifndef VENDOR_EDIT
 		if (((fctrl->flash_state == CAM_FLASH_STATE_START) ||
 			(fctrl->flash_state == CAM_FLASH_STATE_ACQUIRE)) &&
-			(fctrl->is_regulator_enabled == true))
-#else
-		if ((fctrl->flash_state == CAM_FLASH_STATE_START) &&
-			(fctrl->is_regulator_enabled == true))
-#endif
-		{
+			(fctrl->is_regulator_enabled == true)) {
 			/*
 			 * Release dev is called after stop dev and in
 			 * stop dev flash state is set to acquire dev.
@@ -574,19 +568,6 @@ static int cam_flash_high(
 	return rc;
 }
 
-#ifdef VENDOR_EDIT
-int cam_flash_on(struct cam_flash_ctrl *flash_ctrl,
-	struct cam_flash_frame_setting *flash_data,
-	int mode) {
-	int rc = 0;
-	if (mode == 0) {
-		rc = cam_flash_low(flash_ctrl, flash_data);
-	} else if (mode == 1) {
-		rc = cam_flash_high(flash_ctrl, flash_data);
-	}
-	return rc;
-}
-#endif
 static int cam_flash_i2c_delete_req(struct cam_flash_ctrl *fctrl,
 	uint64_t req_id)
 {

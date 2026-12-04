@@ -18,6 +18,7 @@
 #include "bolero-cdc.h"
 #include "internal.h"
 #include "bolero-clk-rsc.h"
+#include "asoc/bolero-slave-internal.h"
 
 #define DRV_NAME "bolero_codec"
 
@@ -202,31 +203,31 @@ static int bolero_cdc_update_wcd_event(void *handle, u16 event, u32 data)
 	}
 
 	switch (event) {
-	case WCD_BOLERO_EVT_RX_MUTE:
+	case SLV_BOLERO_EVT_RX_MUTE:
 		if (priv->macro_params[RX_MACRO].event_handler)
 			priv->macro_params[RX_MACRO].event_handler(
 				priv->component,
 				BOLERO_MACRO_EVT_RX_MUTE, data);
 		break;
-	case WCD_BOLERO_EVT_IMPED_TRUE:
+	case SLV_BOLERO_EVT_IMPED_TRUE:
 		if (priv->macro_params[RX_MACRO].event_handler)
 			priv->macro_params[RX_MACRO].event_handler(
 				priv->component,
 				BOLERO_MACRO_EVT_IMPED_TRUE, data);
 		break;
-	case WCD_BOLERO_EVT_IMPED_FALSE:
+	case SLV_BOLERO_EVT_IMPED_FALSE:
 		if (priv->macro_params[RX_MACRO].event_handler)
 			priv->macro_params[RX_MACRO].event_handler(
 				priv->component,
 				BOLERO_MACRO_EVT_IMPED_FALSE, data);
 		break;
-	case WCD_BOLERO_EVT_RX_COMPANDER_SOFT_RST:
+	case SLV_BOLERO_EVT_RX_COMPANDER_SOFT_RST:
 		if (priv->macro_params[RX_MACRO].event_handler)
 			priv->macro_params[RX_MACRO].event_handler(
 				priv->component,
 				BOLERO_MACRO_EVT_RX_COMPANDER_SOFT_RST, data);
 		break;
-	case WCD_BOLERO_EVT_BCS_CLK_OFF:
+	case SLV_BOLERO_EVT_BCS_CLK_OFF:
 		if (priv->macro_params[TX_MACRO].event_handler)
 			priv->macro_params[TX_MACRO].event_handler(
 				priv->component,
@@ -326,7 +327,7 @@ void bolero_clear_amic_tx_hold(struct device *dev, u16 adc_n)
 		dev_err(dev, "%s: priv is null\n", __func__);
 		return;
 	}
-	event = BOLERO_WCD_EVT_TX_CH_HOLD_CLEAR;
+	event = BOLERO_SLV_EVT_TX_CH_HOLD_CLEAR;
 	if (adc_n == BOLERO_ADC0)
 		amic = 0x1;
 	else if (adc_n == BOLERO_ADC1)
@@ -927,7 +928,7 @@ static void bolero_ssr_disable(struct device *dev, void *data)
 		return;
 	}
 
-	bolero_cdc_notifier_call(priv, BOLERO_WCD_EVT_PA_OFF_PRE_SSR);
+	bolero_cdc_notifier_call(priv, BOLERO_SLV_EVT_PA_OFF_PRE_SSR);
 	regcache_cache_only(priv->regmap, true);
 
 	mutex_lock(&priv->clk_lock);
@@ -943,7 +944,7 @@ static void bolero_ssr_disable(struct device *dev, void *data)
 			priv->component,
 			BOLERO_MACRO_EVT_SSR_DOWN, 0x0);
 	}
-	bolero_cdc_notifier_call(priv, BOLERO_WCD_EVT_SSR_DOWN);
+	bolero_cdc_notifier_call(priv, BOLERO_SLV_EVT_SSR_DOWN);
 }
 
 static struct snd_info_entry_ops bolero_info_ops = {
@@ -1229,60 +1230,10 @@ static void bolero_soc_codec_remove(struct snd_soc_component *component)
 	return;
 }
 
-
-#ifdef OPLUS_ARCH_EXTENDS
-static const char * const bolero_reg_dump_text[] = {
-	"ALL",
-};
-
-static SOC_ENUM_SINGLE_EXT_DECL(bolero_reg_dump_enum,
-				bolero_reg_dump_text);
-static int bolero_reg_dump_set(struct snd_kcontrol *kcontrol,
-				 struct snd_ctl_elem_value *ucontrol)
-{
-	int i = 0;
-	u32 reg = 0;
-	struct snd_soc_component *component = NULL;
-	struct bolero_priv *bolero = NULL;
-
-	if (!kcontrol) {
-		return -1;
-	}
-	component = snd_soc_kcontrol_component(kcontrol);
-
-	if (!component) {
-		return -1;
-	}
-	bolero = snd_soc_component_get_drvdata(component);
-
-	if (!bolero || !(bolero->regmap)) {
-		return -1;
-	}
-	dev_err(component->dev, "bolero_reg_dump");
-	for (i = 0; i < bolero_regmap_config.num_reg_defaults; i++) {
-		regmap_read(bolero->regmap, bolero_regmap_config.reg_defaults[i].reg, &reg);
-		dev_err(component->dev, "%04x:%04x\n",
-			bolero_regmap_config.reg_defaults[i].reg, reg);
-	}
-	dev_err(component->dev, "bolero_reg_dump end");
-	return 0;
-}
-
-static const struct snd_kcontrol_new bolero_soc_controls[] = {
-	SOC_ENUM_EXT("BOLERO REG DUMP", bolero_reg_dump_enum,
-		NULL, bolero_reg_dump_set),
-};
-
-#endif /* OPLUS_ARCH_EXTENDS */
-
 static const struct snd_soc_component_driver bolero = {
 	.name = DRV_NAME,
 	.probe = bolero_soc_codec_probe,
 	.remove = bolero_soc_codec_remove,
-#ifdef OPLUS_ARCH_EXTENDS
-	.controls = bolero_soc_controls,
-	.num_controls = ARRAY_SIZE(bolero_soc_controls),
-#endif
 };
 
 static void bolero_add_child_devices(struct work_struct *work)
@@ -1429,7 +1380,6 @@ static int bolero_probe(struct platform_device *pdev)
 	mutex_init(&priv->vote_lock);
 	INIT_WORK(&priv->bolero_add_child_devices_work,
 		  bolero_add_child_devices);
-	schedule_work(&priv->bolero_add_child_devices_work);
 
 	/* Register LPASS core hw vote */
 	lpass_core_hw_vote = devm_clk_get(&pdev->dev, "lpass_core_hw_vote");
@@ -1453,6 +1403,7 @@ static int bolero_probe(struct platform_device *pdev)
 	}
 	priv->lpass_audio_hw_vote = lpass_audio_hw_vote;
 
+	schedule_work(&priv->bolero_add_child_devices_work);
 	return 0;
 }
 
