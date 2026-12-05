@@ -52,12 +52,19 @@ repeat:
 	goto repeat;
 }
 
+#ifdef CONFIG_OPLUS_FEATURE_QCOM_MINIDUMP_ENHANCE
 extern bool is_fulldump_enable(void);
+#endif
 
 static inline bool need_flush_device_cache(void)
 {
+#ifdef CONFIG_OPLUS_FEATURE_QCOM_MINIDUMP_ENHANCE
+	/* Skip the cache flush when a full dump (minidump enhance) is active;
+	 * the dump path handles preserving the cache. */
 	if (is_fulldump_enable())
 		return false;
+#endif
+	/* No minidump enhance (or dump disabled): flush the device cache. */
 	return true;
 }
 
