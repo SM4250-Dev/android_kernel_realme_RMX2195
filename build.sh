@@ -109,7 +109,7 @@ grep -E "CONFIG_LOCALVERSION|CONFIG_BRANCH_PROFILE|CONFIG_PROFILE_ALL_BRANCHES" 
 # Debug/logging options are layered on top of either the Realme UI or the
 # LineageOS defconfig so a single toggle enables kernel logging.
 if [[ "$DEBUG_BUILD" == "1" || "$DEBUG_BUILD" == "true" ]]; then
-echo -e "$blue    \nEnabling kernel debug logging...\n $nocol"
+echo -e "$blue    \nEnabling kernel debug logging (detailed)...\n $nocol"
 ./scripts/config --file out/.config \
         -e DEBUG_KERNEL -e DEBUG_FS -e DYNAMIC_DEBUG -e DEBUG_INFO \
         -e DEBUG_INFO_DWARF4 -e MAGIC_SYSRQ -e MAGIC_SYSRQ_SERIAL \
@@ -119,6 +119,40 @@ echo -e "$blue    \nEnabling kernel debug logging...\n $nocol"
 make O=out ARCH=arm64 HOSTCC="$HOSTCC" KCFLAGS="$KCFLAGS" CC=clang \
         CROSS_COMPILE=aarch64-linux-gnu- CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
         CLANG_TRIPLE=aarch64-linux-gnu- olddefconfig || exit 1
+
+# Detailed commit + debug information for the release notes / artifact naming
+echo -e "$txtbld[DEBUG] Kernel: $(make kernelversion)$nocol"
+echo -e "$txtbld[DEBUG] Defconfig: $DEFCONFIG$nocol"
+echo -e "$txtbld[DEBUG] Commit: $(git rev-parse --short HEAD 2>/dev/null || echo unknown) ($(git log -1 --pretty=%s 2>/dev/null))$nocol"
+echo -e "$txtbld[DEBUG] Branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)$nocol"
+echo -e "$txtbld[DEBUG] Build user: ${KBUILD_BUILD_USER} ($KBUILD_BUILD_HOST)$nocol"
+echo -e "$txtbld[DEBUG] Log buffer: $(grep CONFIG_LOG_BUF_SHIFT= out/.config | cut -d= -f2) bits"
+
+# Persist detailed debug info for the release/artifact
+DEBUG_INFO_FILE="out/debug-info.txt"
+{
+  echo "Build timestamp: $(date -u '+%Y-%m-%dT%H:%M:%SZ')"
+  echo "Kernel version: $(make kernelversion 2>/dev/null || echo unknown)"
+  echo "Defconfig: $DEFCONFIG"
+  echo "Commit: $(git rev-parse HEAD 2>/dev/null || echo unknown)"
+  echo "Short commit: $(git rev-parse --short HEAD 2>/dev/null || echo unknown)"
+  echo "Commit subject: $(git log -1 --pretty=%s 2>/dev/null || echo unknown)"
+  echo "Branch: $(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
+  echo "Builder: ${KBUILD_BUILD_USER} @ ${KBUILD_BUILD_HOST}"
+  echo "Debug: $DEBUG_BUILD (WARN_SUPPRESS=$WARN_SUPPRESS)"
+  echo "Architecture: arm64"
+  echo "Compiler: ${HOSTCC:-cc} + clang"
+  echo
+  echo "== OPlus / diagnostic features enabled =="
+  grep -E "CONFIG_OPLUS_FEATURE_(DETAILHEAD|UBOOT_LOG|HUNG_TASK_ENHANCE|DEATH_HEALER|PANIC_FLUSH)=y" out/.config || echo "  (none)"
+  echo
+  echo "== Log/console settings =="
+  grep -E "CONFIG_(LOG_BUF_SHIFT|CONSOLE_LOGLEVEL_DEFAULT|CONSOLE_LOGLEVEL_QUIET|PRINTK_TIME|PANIC_TIMEOUT|PANIC_ON_OOPS)=" out/.config || true
+  echo
+  echo "== PSTORE / persistent logs =="
+  grep -E "CONFIG_PSTORE(_RAM|_CONSOLE|_PMSG|_RAM_ALIGN)?=" out/.config || true
+} > "$DEBUG_INFO_FILE" 2>/dev/null || true
+echo -e "$txtbld[DEBUG] Debug info written to $DEBUG_INFO_FILE$nocol"
 fi
 
 sleep 2

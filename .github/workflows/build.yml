@@ -1,4 +1,4 @@
-name: Build Kernel
+name: Build Kernel (Lineage)
 
 permissions:
   contents: write
@@ -6,34 +6,17 @@ permissions:
 on:
   push:
     branches:
-      - '*'
-    tags:
-      - '*'
+      - 'aosp'
   pull_request:
   workflow_dispatch:
     inputs:
-      defconfig:
-        description: 'Defconfig preset (rmx2195, lineage or both)'
-        required: true
-        default: 'rmx2195'
-        type: choice
-        options:
-          - rmx2195
-          - lineage
-          - both
-          - custom
-      custom_defconfig:
-        description: 'Custom defconfig name (without _defconfig), used when preset is "custom"'
-        required: false
-        default: ''
-        type: string
       debug:
         description: 'Enable kernel debug logging (dynamic debug, debugfs, debug info, pstore)'
         required: false
-        default: false
+        default: true
         type: boolean
       release:
-        description: 'Publish this build as a GitHub release named after the kernel'
+        description: 'Publish this build as a GitHub release named after the kernel (with -debug suffix when debug enabled)'
         required: false
         default: false
         type: boolean
@@ -44,41 +27,24 @@ jobs:
   setup:
     runs-on: ubuntu-latest
     outputs:
-      configs: ${{ steps.cfg.outputs.configs }}
       debug: ${{ steps.cfg.outputs.debug }}
+      suffix: ${{ steps.cfg.outputs.suffix }}
     steps:
       - name: Resolve build config
         id: cfg
         env:
-          PRESET: ${{ github.event.inputs.defconfig }}
-          CUSTOM: ${{ github.event.inputs.custom_defconfig }}
           DEBUG_INPUT: ${{ github.event.inputs.debug }}
         run: |
-          PRESET="${PRESET:-rmx2195}"
-          case "$PRESET" in
-            both)
-              CONFIGS='["rmx2195","lineage"]'
-              ;;
-            custom)
-              NAME="${CUSTOM%_defconfig}"
-              if [ -z "$NAME" ]; then
-                echo "::error::Pick a defconfig preset or fill in custom_defconfig"
-                exit 1
-              fi
-              CONFIGS="[\"$NAME\"]"
-              ;;
-            *)
-              CONFIGS="[\"$PRESET\"]"
-              ;;
-          esac
           if [ "$DEBUG_INPUT" = "true" ]; then
             DEBUG_BUILD=1
+            SUFFIX="-debug"
           else
             DEBUG_BUILD=0
+            SUFFIX=""
           fi
-          echo "configs=$CONFIGS" >> "$GITHUB_OUTPUT"
           echo "debug=$DEBUG_BUILD" >> "$GITHUB_OUTPUT"
-          echo "Building defconfig(s) $CONFIGS (debug=$DEBUG_BUILD)"
+          echo "suffix=$SUFFIX" >> "$GITHUB_OUTPUT"
+          echo "Building defconfig: lineage (debug=$DEBUG_BUILD, suffix=$SUFFIX)"
 
   build:
     needs: setup
@@ -86,10 +52,6 @@ jobs:
     timeout-minutes: 360
     env:
       CCACHE_DIR: /home/runner/.cache/ccache
-    strategy:
-      fail-fast: false
-      matrix:
-        defconfig: ${{ fromJSON(needs.setup.outputs.configs) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -103,9 +65,9 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /home/runner/.cache/ccache
-          key: ccache-${{ runner.os }}-${{ matrix.defconfig }}-${{ github.sha }}
+          key: ccache-${{ runner.os }}-lineage-${{ github.sha }}
           restore-keys: |
-            ccache-${{ runner.os }}-${{ matrix.defconfig }}-
+            ccache-${{ runner.os }}-lineage-
             ccache-${{ runner.os }}-
 
       - name: Configure ccache
@@ -128,11 +90,11 @@ jobs:
           EOF
           chmod +x /tmp/hostcc
 
-      - name: Build kernel
+      - name: Build kernel (lineage only)
         env:
           HOSTCC: /tmp/hostcc
           TERM: xterm
-          DEFCONFIG: ${{ matrix.defconfig }}
+          DEFCONFIG: lineage
           DEBUG_BUILD: ${{ needs.setup.outputs.debug }}
           WARN_SUPPRESS: '1'
         run: |
@@ -144,12 +106,12 @@ jobs:
         run: |
           NAME=$(basename "$(ls AnyKernel/*.zip | head -n 1)" .zip)
           echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "Kernel name: $NAME"
+          echo "Kernel name: $NAME (suffix: ${{ needs.setup.outputs.suffix }})"
 
       - name: Upload build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: kernel-${{ steps.kernel.outputs.name }}-${{ github.sha }}
+          name: kernel-lineage-debug-${{ github.sha }}
           path: |
             out/arch/arm64/boot/Image.gz
             out/arch/arm64/boot/dtb.img
@@ -169,6 +131,13 @@ jobs:
           tag_name: ${{ startsWith(github.ref, 'refs/tags/') && github.ref_name || format('{0}-{1}', steps.kernel.outputs.name, github.run_number) }}
           name: ${{ startsWith(github.ref, 'refs/tags/') && format('{0} {1}', steps.kernel.outputs.name, github.ref_name) || format('{0} build {1}', steps.kernel.outputs.name, github.run_number) }}
           generate_release_notes: true
+          body: |
+            ${{ format('{0}', 'Lineage kernel build for Realme C15 (SM6115)') }}
+
+            - Debug build: ${{ needs.setup.outputs.debug }}
+            - Defconfig: lineage
+            - Commit: ${{ github.sha }}
+            - Branch: ${{ github.ref_name }}
           files: |
             out/arch/arm64/boot/Image.gz
             AnyKernel/*.zip
