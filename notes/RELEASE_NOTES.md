@@ -75,3 +75,20 @@ The debug build prints:
 ## Author notes
 - Panics flush with PANIC_ON_OOPS; set PANIC_TIMEOUT higher if you need
   time to read output before auto-reboot.
+
+## Build fixes (undefined references)
+
+If the build fails with undefined references to vendor helpers, two known
+fixes live in this branch:
+
+- `is_fulldump_enable`: `kernel/panic_flush.c` only calls it when
+  `CONFIG_OPLUS_FEATURE_QCOM_MINIDUMP_ENHANCE` is enabled (already guarded),
+  so `PANIC_FLUSH` works without the vendor minidump object.
+- `is_support_chip`: the OPlus-modified NFC drivers (`NFC_NQ`, `NFC_PN553_DEVICES`)
+  call a helper from `oplus_nfc.c`, which is only built with `CONFIG_OPLUS_NFC`.
+  For devices without NFC (Realme C15 has none), those drivers are disabled in
+  the lineage defconfig.
+
+Verify with:
+    nm out/kernel/panic_flush.o | grep -i is_fulldump   # should be empty
+    ls out/drivers/nfc/nq-nci.o out/drivers/nfc/pn553-i2c/pn553.o  # should be absent
