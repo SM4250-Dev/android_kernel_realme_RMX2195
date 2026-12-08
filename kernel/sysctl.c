@@ -148,10 +148,8 @@ extern int direct_vm_swappiness;
 static int two_hundred = 200;
 #endif /*OPLUS_FEATURE_ZRAM_OPT*/
 static int one_thousand = 1000;
-#if defined(OPLUS_FEATURE_UIFIRST) && defined(CONFIG_OPLUS_FEATURE_UXIO_FIRST)
 unsigned int sysctl_uxio_io_opt = true;
 bool sysctl_wbt_enable = true;
-#endif
 #ifdef CONFIG_PRINTK
 static int ten_thousand = 10000;
 #endif
@@ -363,7 +361,6 @@ static int max_sched_tunable_scaling = SCHED_TUNABLESCALING_END-1;
 #endif /* CONFIG_SMP */
 #endif /* CONFIG_SCHED_DEBUG */
 
-#ifdef OPLUS_FEATURE_UIFIRST
 int sysctl_slide_boost_enabled = 0;
 int sysctl_boost_task_threshold = 51;
 #ifdef CONFIG_CAMERA_OPT
@@ -381,12 +378,9 @@ int sched_frame_rate_handler(struct ctl_table *table, int write, void __user *bu
 
 	return ret;
 }
-#endif /* OPLUS_FEATURE_UIFIRST */
 
-#ifdef OPLUS_FEATURE_UIFIRST
 int sysctl_uifirst_enabled = 1;
 int sysctl_launcher_boost_enabled = 0;
-#endif /* OPLUS_FEATURE_UIFIRST */
 
 #ifdef CONFIG_COMPACTION
 static int min_extfrag_threshold;

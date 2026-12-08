@@ -299,6 +299,30 @@ enum {
 	UFSHCD_CAN_QUEUE	= 32,
 };
 
+int ufshcd_dump_regs(struct ufs_hba *hba, size_t offset, size_t len,
+		     const char *prefix)
+{
+	u32 *regs;
+	size_t pos;
+
+	if (offset % 4 != 0 || len % 4 != 0) /* keep readl happy */
+		return -EINVAL;
+
+	regs = kzalloc(len, GFP_KERNEL);
+	if (!regs)
+		return -ENOMEM;
+
+	for (pos = 0; pos < len; pos += 4)
+		regs[pos / 4] = ufshcd_readl(hba, offset + pos);
+
+	print_hex_dump(KERN_ERR, prefix, DUMP_PREFIX_OFFSET,
+		       16, 4, regs, len, false);
+	kfree(regs);
+
+	return 0;
+}
+EXPORT_SYMBOL_GPL(ufshcd_dump_regs);
+
 /* UFSHCD states */
 enum {
 	UFSHCD_STATE_RESET,
