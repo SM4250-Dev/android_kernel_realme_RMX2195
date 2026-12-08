@@ -627,4 +627,6 @@ int fscrypt_policy_from_context(union fscrypt_policy *policy_u,
 				const union fscrypt_context *ctx_u,
 				int ctx_size);
 
+extern const struct dentry_operations fscrypt_d_ops;
+
 #endif /* _FSCRYPT_PRIVATE_H */
