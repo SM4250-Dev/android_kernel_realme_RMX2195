@@ -300,6 +300,11 @@ int fscrypt_decrypt_pagecache_blocks(struct page *page, unsigned int len,
 }
 EXPORT_SYMBOL(fscrypt_decrypt_pagecache_blocks);
 
+const struct dentry_operations fscrypt_d_ops = {
+	.d_revalidate = fscrypt_d_revalidate,
+};
+EXPORT_SYMBOL(fscrypt_d_ops);
+
 /**
  * fscrypt_decrypt_block_inplace() - Decrypt a filesystem block in-place
  * @inode:     The inode to which this block belongs

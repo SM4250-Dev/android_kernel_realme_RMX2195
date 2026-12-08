@@ -2554,16 +2554,16 @@ bool ufs_qcom_testbus_cfg_is_ok(struct ufs_qcom_host *host,
  */
 int ufs_qcom_testbus_config(struct ufs_qcom_host *host)
 {
-	int reg = 0;
-	int offset = -1, ret = 0, testbus_sel_offset = 19;
+	int reg;
+	int offset;
 	u32 mask = TEST_BUS_SUB_SEL_MASK;
-	unsigned long flags;
-	struct ufs_hba *hba;
 
 	if (!host)
 		return -EINVAL;
-	hba = host->hba;
-	spin_lock_irqsave(hba->host->host_lock, flags);
+
+	if (!ufs_qcom_testbus_cfg_is_ok(host))
+		return -EPERM;
+
 	switch (host->testbus.select_major) {
 	case TSTBUS_UAWM:
 		reg = UFS_TEST_BUS_CTRL_0;
@@ -2620,36 +2620,21 @@ int ufs_qcom_testbus_config(struct ufs_qcom_host *host)
 	 * is legal
 	 */
 	}
-
-	if (offset < 0) {
-		dev_err(hba->dev, "%s: Bad offset: %d\n", __func__, offset);
-		ret = -EINVAL;
-		spin_unlock_irqrestore(hba->host->host_lock, flags);
-		goto out;
-	}
 	mask <<= offset;
-
-	spin_unlock_irqrestore(hba->host->host_lock, flags);
-	if (reg) {
-		ufshcd_rmwl(host->hba, TEST_BUS_SEL,
-		    (u32)host->testbus.select_major << testbus_sel_offset,
+	ufshcd_rmwl(host->hba, TEST_BUS_SEL,
+		    (u32)host->testbus.select_major << 19,
 		    REG_UFS_CFG1);
-		ufshcd_rmwl(host->hba, mask,
+	ufshcd_rmwl(host->hba, mask,
 		    (u32)host->testbus.select_minor << offset,
 		    reg);
-	} else {
-		dev_err(hba->dev, "%s: Problem setting minor\n", __func__);
-		ret = -EINVAL;
-		goto out;
-	}
 	ufs_qcom_enable_test_bus(host);
 	/*
 	 * Make sure the test bus configuration is
 	 * committed before returning.
 	 */
 	mb();
-out:
-	return ret;
+
+	return 0;
 }
 
 static void ufs_qcom_testbus_read(struct ufs_hba *hba)
