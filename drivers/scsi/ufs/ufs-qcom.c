@@ -2561,7 +2561,8 @@ int ufs_qcom_testbus_config(struct ufs_qcom_host *host)
 	if (!host)
 		return -EINVAL;
 
-	if (!ufs_qcom_testbus_cfg_is_ok(host))
+	if (!ufs_qcom_testbus_cfg_is_ok(host, host->testbus.select_major,
+				host->testbus.select_minor))
 		return -EPERM;
 
 	switch (host->testbus.select_major) {
