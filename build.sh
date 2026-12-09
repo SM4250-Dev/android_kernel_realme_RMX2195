@@ -7,6 +7,7 @@ VARIANT="Stable"
 DEVICE="RMX2195"
 DEFCONFIG="RMX2195_defconfig"
 FILES="Image.gz"
+KSU_VER="SukiSU-Nova v3.0.0"
 
 # Telegram 
 CHATID="$TG_CHAT_ID"
@@ -67,11 +68,18 @@ build() {
         msg "Failed to configure kernel"
         exit 1
     fi
+
+    # KernelSU is built in-tree from drivers/kernelsu
+    if ! grep -q "^CONFIG_KSU=y" out/.config; then
+        msg "KernelSU is not enabled in $DEFCONFIG"
+        exit 1
+    fi
+    msg "KernelSU: $KSU_VER enabled"
     
     # Get clang version safely
     CLANG_VER=$(clang --version 2>/dev/null | head -n1 | cut -d'(' -f1 || echo "clang")
     
-    tg "🔨 <b>Building $KERNELNAME $VARIANT</b>%0A📱 $DEVICE%0A🔧 $CLANG_VER%0A📦 $KERVER"
+    tg "🔨 <b>Building $KERNELNAME $VARIANT</b>%0A📱 $DEVICE%0A🔧 $CLANG_VER%0A📦 $KERVER%0A🧩 $KSU_VER"
     
     START=$(date +%s)
     status "Compiling..."
@@ -91,7 +99,7 @@ build() {
     if [ -f "out/arch/arm64/boot/$FILES" ]; then
         SIZE=$(du -h "out/arch/arm64/boot/$FILES" | cut -f1)
         msg "Success! $((DIFF/60))m $((DIFF%60))s | $SIZE"
-        tg "✅ <b>Build Success</b>%0A⏱️ $((DIFF/60))m $((DIFF%60))s%0A📦 $SIZE"
+        tg "✅ <b>Build Success</b>%0A⏱️ $((DIFF/60))m $((DIFF%60))s%0A📦 $SIZE%0A🧩 $KSU_VER"
         upload
     else
         msg "Build failed - output file not found!"
@@ -132,7 +140,7 @@ upload() {
     fi
     
     # Upload with caption
-    tg_file "/tmp/$ZIP" "✅ <b>$KERNELNAME $VARIANT</b>%0A📱 $DEVICE%0A⏱️ $((DIFF/60))m $((DIFF%60))s"
+    tg_file "/tmp/$ZIP" "✅ <b>$KERNELNAME $VARIANT</b>%0A📱 $DEVICE%0A⏱️ $((DIFF/60))m $((DIFF%60))s%0A🧩 $KSU_VER"
     
     msg "Done!"
     cd ..
