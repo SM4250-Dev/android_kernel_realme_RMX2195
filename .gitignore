@@ -11,6 +11,7 @@
 #
 /AnyKernel
 /out
+/clang
 .*
 *.a
 *.asn1.[ch]

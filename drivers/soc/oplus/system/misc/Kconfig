@@ -16,12 +16,12 @@ config PARAM_READ_WRITE
 
 config BOOTLOADER_LOG
 	tristate "show bootloader log"
-	default n
+	default y
 	help
 	  show bootloader log in kernel
 
 config WB_KERNEL_LOG
 	tristate "reserve kernel log to partition driver"
-	default n
+	default y
 
 
