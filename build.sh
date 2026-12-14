@@ -1,12 +1,13 @@
 #!/bin/bash
 set -e
-
+TG_CHAT_ID=
+TG_TOKEN=
 # Core Config
 KERNELNAME="StrombreakerX"
 VARIANT="Stable"
 DEVICE="RMX2195"
 DEFCONFIG="RMX2195_defconfig"
-FILES="Image.gz"
+FILES="Image.gz-dtb"
 
 # Telegram 
 CHATID="$TG_CHAT_ID"
@@ -14,7 +15,7 @@ BOT_MSG="https://api.telegram.org/bot$TG_TOKEN/sendMessage"
 BOT_DOC="https://api.telegram.org/bot$TG_TOKEN/sendDocument"
 
 # Default values
-INCREMENTAL=0  # Add this variable - it was missing
+INCREMENTAL=1  # Add this variable - it was missing
 DIFF=0  # Initialize for safety
 
 # Functions
@@ -25,7 +26,7 @@ tg_file() { curl -s -F document=@"$1" "$BOT_DOC" -F chat_id="$CHATID" -F caption
 
 clone() {
     status "Cloning Clang..."
-    git clone --depth=1 https://github.com/techyminati/android_prebuilts_clang_host_linux-x86_clang-6443078 clang || { msg "Failed to clone Clang"; exit 1; }
+#    git clone --depth=1 https://github.com/techyminati/android_prebuilts_clang_host_linux-x86_clang-6443078 clang || { msg "Failed to clone Clang"; exit 1; }
     export PATH="$PWD/clang/bin:$PATH"
     
     # Verify clang is available
@@ -50,7 +51,8 @@ setup() {
               OBJCOPY=llvm-objcopy \
               CLANG_TRIPLE=aarch64-linux-gnu- \
               CROSS_COMPILE=aarch64-linux-gnu- \
-              CROSS_COMPILE_ARM32=arm-linux-gnueabi-"
+              CROSS_COMPILE_ARM32=arm-linux-gnueabi- \
+	      Image.gz-dtb dtbo.img"
 }
 
 build() {
@@ -114,12 +116,12 @@ upload() {
     
     # Remove unnecessary files
     rm -rf "$AKN/.git" "$AKN/.github" 2>/dev/null || true
-    
-    if [[ -f "out/arch/arm64/boot/Image.gz" ]]; then
-        cp "out/arch/arm64/boot/Image.gz" "$AKN/Image.gz"
-        echo -e "Image.gz found and copied"
+    ls out/arch/arm64/boot
+    if [[ -f "out/arch/arm64/boot/Image.gz-dtb" ]]; then
+        cp "out/arch/arm64/boot/Image.gz-dtb" "$AKN/Image.gz-dtb"
+        echo -e "Image found and copied"
     else
-        echo -e "Image.gz not found"
+        echo -e "Image not found"
         exit 1
     fi
     
@@ -132,8 +134,8 @@ upload() {
     fi
     
     # Upload with caption
-    tg_file "/tmp/$ZIP" "✅ <b>$KERNELNAME $VARIANT</b>%0A📱 $DEVICE%0A⏱️ $((DIFF/60))m $((DIFF%60))s"
-    
+    tg_file "/tmp/$ZIP" "✅ <b>$KERNELNAME $VARIANT</b>%0A📱 $DEVICE%0A⏱️ $((DIFF/60))m $((DIFF%60))s%0A🧩 $KSU_VER"
+    tg_file out/arch/arm64/boot/*.*
     msg "Done!"
     cd ..
     
@@ -148,7 +150,10 @@ main() {
     if [ -z "$TG_CHAT_ID" ] || [ -z "$TG_TOKEN" ]; then
         msg "Warning: TG_CHAT_ID or TG_TOKEN not set. Telegram notifications disabled."
     fi
-    
+echo -e " "
+        sudo apt-get update
+        sudo apt-get install -y cpio ccache build-essential bc curl git zip ftp gcc-aarch64-linux-gnu gcc-arm-linux-gnueabi libssl-dev lftp zstd wget libfl-dev python3 libarchive-tools device-tree-compiler zsh
+echo -e "Dependencies installed"    
     clone
     setup
     build
