@@ -1,7 +1,7 @@
 #!/bin/bash
 set -e
-TG_CHAT_ID=
-TG_TOKEN=
+#TG_TOKEN=
+#TG_CHAT_ID=
 # Core Config
 KERNELNAME="StrombreakerX"
 VARIANT="Stable"
@@ -135,7 +135,7 @@ upload() {
     
     # Upload with caption
     tg_file "/tmp/$ZIP" "✅ <b>$KERNELNAME $VARIANT</b>%0A📱 $DEVICE%0A⏱️ $((DIFF/60))m $((DIFF%60))s%0A🧩 $KSU_VER"
-    tg_file out/arch/arm64/boot/*.*
+    tg_file ../out/arch/arm64/boot/*.*
     msg "Done!"
     cd ..
     
