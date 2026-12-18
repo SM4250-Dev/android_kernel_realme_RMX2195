@@ -4,6 +4,9 @@
 #include <dt-bindings/interrupt-controller/arm-gic.h>
 
 &bolero {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
 	qcom,num-macros = <3>;
 	qcom,bolero-version = <5>;
 	bolero-clk-rsc-mngr {

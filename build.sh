@@ -65,7 +65,7 @@ build() {
     mkdir -p out
     
     status "Configuring..."
-    if ! make O=out $DEFCONFIG >/dev/null 2>&1; then
+    if ! make ARCH=arm64 O=out "$DEFCONFIG" >/dev/null 2>&1; then
         msg "Failed to configure kernel"
         exit 1
     fi

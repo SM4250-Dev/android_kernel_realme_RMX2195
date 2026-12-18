@@ -58,6 +58,8 @@ pm8008_9: qcom,pm8008@9 {
 
 	pm8008_regulators: qcom,pm8008-regulator {
 		compatible = "qcom,pm8008-regulator";
+		#address-cells = <1>;
+		#size-cells = <0>;
 		pm8008_en-supply = <&PM8008_EN>;
 		qcom,enable-ocp-broadcast;
 

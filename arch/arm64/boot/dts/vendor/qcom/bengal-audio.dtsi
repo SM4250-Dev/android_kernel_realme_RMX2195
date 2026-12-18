@@ -21,6 +21,9 @@
 #include "bengal-lpi.dtsi"
 
 &q6core {
+	#address-cells = <1>;
+	#size-cells = <1>;
+
 	cdc_dmic01_gpios: cdc_dmic01_pinctrl {
 		compatible = "qcom,msm-cdc-pinctrl";
 		pinctrl-names = "aud_active", "aud_sleep";
